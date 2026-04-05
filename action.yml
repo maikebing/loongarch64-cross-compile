@@ -8,29 +8,55 @@ branding:
 runs:
   using: 'composite'
   steps:
-    - name: Install LoongArch64 cross-compilation tools
-      shell: bash
-      run: |
-        sudo apt-get update
-        sudo apt-get install -y --no-install-recommends \
-          gcc-loongarch64-linux-gnu \
-          g++-loongarch64-linux-gnu \
-          binutils-loongarch64-linux-gnu \
-          make \
-          cmake \
-          ninja-build \
-          pkg-config \
-          file
-        loongarch64-linux-gnu-gcc --version
+    - name: Cache LoongArch64 cross-compilation toolchain
+      id: cache-toolchain
+      uses: actions/cache@v4
+      with:
+        path: /opt/cross-tools
+        key: loongarch64-cross-tools-2025.08.08
 
-    - name: Set cross-compilation environment variables
+    - name: Download and install LoongArch64 cross-compilation toolchain
+      if: steps.cache-toolchain.outputs.cache-hit != 'true'
       shell: bash
       run: |
-        echo "CROSS_COMPILE=loongarch64-linux-gnu-" >> $GITHUB_ENV
+        TOOLCHAIN_FILE="x86_64-cross-tools-loongarch64-binutils_2.45-gcc_15.1.0-glibc_2.42.tar.xz"
+        wget -q "https://github.com/loongson/build-tools/releases/download/2025.08.08/${TOOLCHAIN_FILE}" \
+          -O "/tmp/${TOOLCHAIN_FILE}"
+        sudo tar -xf "/tmp/${TOOLCHAIN_FILE}" -C /opt/
+        rm "/tmp/${TOOLCHAIN_FILE}"
+
+    - name: Create compatibility symlinks and configure environment
+      shell: bash
+      run: |
+        # Detect the actual binary prefix in the toolchain
+        COMPILER=$(find /opt/cross-tools/bin -name '*loongarch64*-gcc' | head -1)
+        if [ -z "${COMPILER}" ]; then
+          echo "Error: no loongarch64 gcc found in /opt/cross-tools/bin" >&2
+          ls /opt/cross-tools/bin/ | head -20 >&2
+          exit 1
+        fi
+        ACTUAL_PREFIX=$(basename "${COMPILER}" | sed 's/gcc$//')
+        echo "Detected toolchain prefix: ${ACTUAL_PREFIX}"
+
+        # Create loongarch64-linux-gnu- compatibility symlinks if the prefix differs
+        COMPAT_PREFIX="loongarch64-linux-gnu-"
+        if [ "${ACTUAL_PREFIX}" != "${COMPAT_PREFIX}" ]; then
+          for bin in /opt/cross-tools/bin/${ACTUAL_PREFIX}*; do
+            tool=$(basename "${bin}" | sed "s/^${ACTUAL_PREFIX}//")
+            dst="/opt/cross-tools/bin/${COMPAT_PREFIX}${tool}"
+            [ -e "${dst}" ] || sudo ln -s "${bin}" "${dst}"
+          done
+          echo "Created ${COMPAT_PREFIX}* compatibility symlinks"
+        fi
+
+        # Add toolchain to PATH and export cross-compilation environment variables
+        echo "/opt/cross-tools/bin" >> $GITHUB_PATH
+        echo "CROSS_COMPILE=${COMPAT_PREFIX}" >> $GITHUB_ENV
         echo "ARCH=loongarch64" >> $GITHUB_ENV
-        echo "CC=loongarch64-linux-gnu-gcc" >> $GITHUB_ENV
-        echo "CXX=loongarch64-linux-gnu-g++" >> $GITHUB_ENV
-        echo "AR=loongarch64-linux-gnu-ar" >> $GITHUB_ENV
-        echo "AS=loongarch64-linux-gnu-as" >> $GITHUB_ENV
-        echo "LD=loongarch64-linux-gnu-ld" >> $GITHUB_ENV
-        echo "STRIP=loongarch64-linux-gnu-strip" >> $GITHUB_ENV
+        echo "CC=${COMPAT_PREFIX}gcc" >> $GITHUB_ENV
+        echo "CXX=${COMPAT_PREFIX}g++" >> $GITHUB_ENV
+        echo "AR=${COMPAT_PREFIX}ar" >> $GITHUB_ENV
+        echo "AS=${COMPAT_PREFIX}as" >> $GITHUB_ENV
+        echo "LD=${COMPAT_PREFIX}ld" >> $GITHUB_ENV
+        echo "STRIP=${COMPAT_PREFIX}strip" >> $GITHUB_ENV
+

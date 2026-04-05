@@ -1,8 +1,9 @@
-FROM ubuntu:24.04
+FROM debian:trixie-slim
 
 ENV DEBIAN_FRONTEND=noninteractive
 
 # Install LoongArch64 cross-compilation toolchain and common build tools
+# gcc-loongarch64-linux-gnu is available in Debian trixie (stable apt)
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
         gcc-loongarch64-linux-gnu \
@@ -31,6 +32,6 @@ ENV LD=loongarch64-linux-gnu-ld
 ENV STRIP=loongarch64-linux-gnu-strip
 
 LABEL org.opencontainers.image.title="LoongArch64 Cross-Compilation Environment"
-LABEL org.opencontainers.image.description="Ubuntu 24.04 based Docker image for cross-compiling to LoongArch64 (Loongson) processors"
+LABEL org.opencontainers.image.description="Debian trixie based Docker image for cross-compiling to LoongArch64 (Loongson) processors"
 LABEL org.opencontainers.image.source="https://github.com/maikebing/loongarch64-cross-compile"
 LABEL org.opencontainers.image.licenses="MIT"

@@ -3,16 +3,16 @@
 [![Build and Publish Docker Image](https://github.com/maikebing/loongarch64-cross-compile/actions/workflows/docker-publish.yml/badge.svg)](https://github.com/maikebing/loongarch64-cross-compile/actions/workflows/docker-publish.yml)
 [![Test Cross-Compilation](https://github.com/maikebing/loongarch64-cross-compile/actions/workflows/test.yml/badge.svg)](https://github.com/maikebing/loongarch64-cross-compile/actions/workflows/test.yml)
 
-Ubuntu 24.04 based LoongArch64 (Loongson 龙芯) cross-compilation environment, usable as both a Docker image and a GitHub Action.
+LoongArch64 (Loongson 龙芯) cross-compilation environment, usable as both a Docker image and a GitHub Action.
 
-基于 Ubuntu 24.04 的龙芯 LoongArch64 交叉编译环境，可作为 Docker 镜像或 GitHub Action 使用。
+龙芯 LoongArch64 交叉编译环境，可作为 Docker 镜像或 GitHub Action 使用。
 
 ## Features / 特性
 
-- Based on **Ubuntu 24.04** (Noble Numbat)
-- Uses the official `gcc-loongarch64-linux-gnu` toolchain from Ubuntu apt repositories
+- **Docker image**: Based on **Debian trixie-slim**, installs `gcc-loongarch64-linux-gnu` via apt
+- **GitHub Action**: Downloads the [official Loongson cross-toolchain](https://github.com/loongson/build-tools) (GCC 15.1.0), with caching for fast subsequent runs
 - Provides GCC, G++, binutils, make, cmake, ninja-build and common build tools
-- Pre-configured cross-compilation environment variables
+- Pre-configured cross-compilation environment variables (`CROSS_COMPILE`, `CC`, `CXX`, etc.)
 - Usable as a **GitHub Action** (composite action for `ubuntu-24.04` runners)
 - Usable as a **Docker container** in CI/CD pipelines
 
