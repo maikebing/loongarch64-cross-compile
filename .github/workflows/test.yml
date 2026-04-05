@@ -1,0 +1,62 @@
+name: Test Cross-Compilation
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  test-action:
+    name: Test composite action
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup LoongArch64 cross-compiler
+        uses: ./
+
+      - name: Verify cross-compiler is available
+        run: |
+          loongarch64-linux-gnu-gcc --version
+          loongarch64-linux-gnu-g++ --version
+          echo "CROSS_COMPILE=${CROSS_COMPILE}"
+          echo "CC=${CC}"
+          echo "CXX=${CXX}"
+
+      - name: Test cross-compilation of a simple C program
+        run: |
+          printf '#include <stdio.h>\nint main() { printf("Hello from LoongArch64!\\n"); return 0; }\n' > /tmp/hello.c
+          loongarch64-linux-gnu-gcc /tmp/hello.c -o /tmp/hello-loongarch64
+          file /tmp/hello-loongarch64
+          file /tmp/hello-loongarch64 | grep -i "loongarch\|ELF 64-bit LSB"
+
+  test-docker:
+    name: Test Docker image build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: docker build -t loongarch64-cross-compile:test .
+
+      - name: Verify cross-compiler in Docker
+        run: |
+          docker run --rm loongarch64-cross-compile:test loongarch64-linux-gnu-gcc --version
+          docker run --rm loongarch64-cross-compile:test bash -c "echo CROSS_COMPILE=\$CROSS_COMPILE"
+
+      - name: Test cross-compilation inside Docker
+        run: |
+          echo '#include <stdio.h>' > /tmp/hello.c
+          echo 'int main() { printf("Hello from LoongArch64!\n"); return 0; }' >> /tmp/hello.c
+          docker run --rm -v /tmp:/workspace loongarch64-cross-compile:test \
+            loongarch64-linux-gnu-gcc /workspace/hello.c -o /workspace/hello-loongarch64
+          file /tmp/hello-loongarch64
+          file /tmp/hello-loongarch64 | grep -i "loongarch\|ELF 64-bit LSB"
